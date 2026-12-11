@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POSFlow — Smart POS &amp; Billing System</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #facc15;
+      --accent-text: #0f172a;
+      --dark: #0f172a;
+      --green: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 24px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      color: var(--accent);
+    }
+
+    header p {
+      margin: 3px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .stats-bar {
+      max-width: 1320px;
+      margin: 16px auto 0;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      margin-top: 4px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .stat-value.profit {
+      color: var(--green);
+    }
+
+    .grid {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 20px 28px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      color: #ffffff;
+    }
+
+    h3 {
+      margin: 12px 0 6px;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .span-2 {
+      grid-column: span 2;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: var(--dark);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+
+    .btn {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.86rem;
+    }
+
+    .btn:hover {
+      opacity: 0.92;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+    }
+
+    .btn-success {
+      background: var(--green);
+      color: #052e16;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.82rem;
+    }
+
+    th, td {
+      padding: 7px 6px;
+      border-bottom: 1px solid #334155;
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .box {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--dark);
+      border: 1px solid #334155;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      white-space: pre-line;
+    }
+
+    .stack-list {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+    }
+
+    .small-btn {
+      padding: 4px 8px;
+      font-size: 0.76rem;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>POSFlow</h1>
+      <p>Point of Sale System — Bills, Sales, Profit, Customers &amp; Inventory</p>
+    </div>
+    <div class="btn-row">
+      <button id="undoBtn" class="btn btn-secondary" type="button">Undo (Stack)</button>
+      <button id="resetBtn" class="btn btn-secondary" type="button">Reset Sample Data</button>
+    </div>
+  </header>
+
+  <section class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-label">Total Sales</div>
+      <div id="statSales" class="stat-value">Rs. 0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Profit</div>
+      <div id="statProfit" class="stat-value profit">Rs. 0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Bills Generated</div>
+      <div id="statBills" class="stat-value">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Active Products</div>
+      <div id="statProducts" class="stat-value">0</div>
+    </div>
+  </section>
+
+  <main class="grid">
+    <!-- 1. Products & Add Product -->
+    <section class="card">
+      <h2>1. Products &amp; Inventory</h2>
+      <form id="productForm" class="form-grid">
+        <input type="number" id="prodId" placeholder="Prod ID (e.g. 10)" required />
+        <input type="text" id="prodName" placeholder="Product Name" required />
+        <input type="number" id="prodCost" placeholder="Cost Price (Rs.)" required />
+        <input type="number" id="prodPrice" placeholder="Sale Price (Rs.)" required />
+        <input type="number" id="prodStock" placeholder="Stock Qty" class="span-2" required />
+        <button type="submit" class="btn btn-primary span-2">Add / Update Product</button>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Item</th>
+            <th>Price</th>
+            <th>Profit/u</th>
+            <th>Stock</th>
+            <th>Cart</th>
+          </tr>
+        </thead>
+        <tbody id="productTableBody"></tbody>
+      </table>
+    </section>
+
+    <!-- 2. Current Bill / POS Cart -->
+    <section class="card">
+      <h2>2. Current Bill &amp; Checkout</h2>
+      <div class="form-grid">
+        <input type="text" id="custName" placeholder="Customer Name" />
+        <input type="text" id="custPhone" placeholder="Customer Phone (e.g. 0300...)" />
+        <select id="deliveryZone" class="span-2">
+          <option value="0">Pickup / Counter</option>
+          <option value="1">Talha Block</option>
+          <option value="2">Civic Center</option>
+          <option value="3">Sector C</option>
+          <option value="4">Ring Road</option>
+        </select>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Total</th>
+            <th>Profit</th>
+            <th>Remove</th>
+          </tr>
+        </thead>
+        <tbody id="cartTableBody"></tbody>
+      </table>
+
+      <div id="billSummary" class="box">Cart is empty. Click "+ Add" on any product.</div>
+
+      <div class="btn-row" style="margin-top: 10px;">
+        <button id="generateBillBtn" class="btn btn-success" type="button">Generate Bill</button>
+        <button id="clearCartBtn" class="btn btn-secondary" type="button">Clear Cart</button>
+      </div>
+
+      <h3>Recent Actions (LIFO Stack)</h3>
+      <ul id="stackList" class="stack-list"></ul>
+    </section>
+
+    <!-- 3. Bills History & Customer Lookup (Hash Table) -->
+    <section class="card">
+      <h2>3. Bills History &amp; Customer Lookup</h2>
+      <div class="btn-row">
+        <input type="text" id="searchPhone" placeholder="Search Customer Phone (Hash Table)" style="flex: 1;" />
+        <button id="searchCustBtn" class="btn btn-secondary" type="button">Lookup</button>
+      </div>
+      <div id="customerResult" class="box">Search by customer phone to check past bills &amp; steps.</div>
+
+      <h3>Generated Bills History</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Bill #</th>
+            <th>Customer</th>
+            <th>Total</th>
+            <th>Profit</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody id="billsTableBody"></tbody>
+      </table>
+      <div id="billDetailBox" class="box">Click "View" on any bill to see full item breakdown.</div>
+    </section>
+  </main>
+
+  <script>
+    const ZONES = ["Counter", "Talha Block", "Civic Center", "Sector C", "Ring Road"];
+    const BUCKETS = 7;
+    let products = [];
+    let cart = [];
+    let bills = [];
+    let undoStack = [];
+    let customerHash = [];
+    let nextBillNo = 1001;
+
+    function hashPhone(phone) {
+      let sum = 0;
+      for (let i = 0; i < phone.length; i++) {
+        sum += phone.charCodeAt(i) * (i + 1);
+      }
+      return Math.abs(sum) % BUCKETS;
+    }
+
+    function addCustomerRecord(phone, name, bill) {
+      if (!phone) return;
+      const idx = hashPhone(phone);
+      let existing = customerHash[idx].find((c) => c.phone === phone);
+      if (!existing) {
+        existing = { phone, name: name || "Walk-in Customer", bills: [] };
+        customerHash[idx].push(existing);
+      }
+      if (name) existing.name = name;
+      existing.bills.push(bill);
+    }
+
+    function initPOS() {
+      products = [
+        { id: 1, name: "Zinger Burger", cost: 380, price: 650, stock: 25 },
+        { id: 2, name: "Loaded Fries", cost: 220, price: 420, stock: 30 },
+        { id: 3, name: "Cold Drink", cost: 70, price: 130, stock: 50 },
+        { id: 4, name: "Fudge Brownie", cost: 160, price: 320, stock: 20 }
+      ];
+      cart = [];
+      bills = [];
+      undoStack = [];
+      customerHash = Array.from({ length: BUCKETS }, () => []);
+      nextBillNo = 1001;
+
+      const sampleBill = {
+        billNo: nextBillNo++,
+        customer: "Ali Raza",
+        phone: "03001234567",
+        zone: 2,
+        items: [{ name: "Zinger Burger", qty: 2, price: 650, cost: 380 }],
+        total: 1300,
+        profit: 540,
+        time: new Date().toLocaleTimeString()
+      };
+      bills.push(sampleBill);
+      addCustomerRecord(sampleBill.phone, sampleBill.customer, sampleBill);
+      undoStack.push(`Sample Bill #${sampleBill.billNo} recorded`);
+
+      renderAll();
+    }
+
+    function addOrUpdateProduct(e) {
+      e.preventDefault();
+      const id = Number(document.getElementById("prodId").value);
+      const name = document.getElementById("prodName").value.trim();
+      const cost = Number(document.getElementById("prodCost").value);
+      const price = Number(document.getElementById("prodPrice").value);
+      const stock = Number(document.getElementById("prodStock").value);
+
+      const idx = products.findIndex((p) => p.id === id);
+      if (idx >= 0) {
+        products[idx] = { id, name, cost, price, stock };
+        undoStack.push(`Updated product: ${name}`);
+      } else {
+        products.push({ id, name, cost, price, stock });
+        undoStack.push(`Added product: ${name}`);
+      }
+      e.target.reset();
+      renderAll();
+    }
+
+    function addToCart(prodId) {
+      const prod = products.find((p) => p.id === prodId);
+      if (!prod || prod.stock <= 0) {
+        alert("Out of stock!");
+        return;
+      }
+      prod.stock -= 1;
+
+      const existing = cart.find((c) => c.id === prod.id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({
+          id: prod.id,
+          name: prod.name,
+          cost: prod.cost,
+          price: prod.price,
+          qty: 1
+        });
+      }
+      undoStack.push(`Added 1x ${prod.name} to cart`);
+      renderAll();
+    }
+
+    function removeFromCart(prodId) {
+      const idx = cart.findIndex((c) => c.id === prodId);
+      if (idx < 0) return;
+
+      const item = cart[idx];
+      const prod = products.find((p) => p.id === prodId);
+      if (prod) prod.stock += item.qty;
+
+      undoStack.push(`Removed ${item.name} from cart`);
+      cart.splice(idx, 1);
+      renderAll();
+    }
+
+    function clearCart() {
+      for (const item of cart) {
+        const prod = products.find((p) => p.id === item.id);
+        if (prod) prod.stock += item.qty;
+      }
+      if (cart.length > 0) {
+        undoStack.push("Cleared active cart");
+      }
+      cart = [];
+      renderAll();
+    }
+
+    function generateBill() {
+      if (cart.length === 0) {
+        document.getElementById("billSummary").textContent = "Cannot generate empty bill.";
+        return;
+      }
+
+      const custName = document.getElementById("custName").value.trim() || "Walk-in Customer";
+      const custPhone = document.getElementById("custPhone").value.trim();
+      const zone = Number(document.getElementById("deliveryZone").value);
+
+      let total = 0;
+      let totalCost = 0;
+      for (const item of cart) {
+        total += item.price * item.qty;
+        totalCost += item.cost * item.qty;
+      }
+      const profit = total - totalCost;
+
+      const newBill = {
+        billNo: nextBillNo++,
+        customer: custName,
+        phone: custPhone,
+        zone,
+        items: cart.map((i) => ({ ...i })),
+        total,
+        profit,
+        time: new Date().toLocaleTimeString()
+      };
+
+      bills.unshift(newBill);
+      addCustomerRecord(custPhone, custName, newBill);
+      undoStack.push(`Generated Bill #${newBill.billNo} (Rs.${total})`);
+
+      cart = [];
+      document.getElementById("custName").value = "";
+      document.getElementById("custPhone").value = "";
+      document.getElementById("billDetailBox").textContent = formatBillReceipt(newBill);
+
+      renderAll();
+    }
+
+    function formatBillReceipt(bill) {
+      const lines = bill.items.map(
+        (i) => `  - ${i.name} x${i.qty} @ Rs.${i.price} = Rs.${i.price * i.qty}`
+      );
+      return (
+        `Bill #${bill.billNo} | Customer: ${bill.customer}\n` +
+        `Phone: ${bill.phone || "N/A"} | Zone: ${ZONES[bill.zone]} | Time: ${bill.time}\n` +
+        `Items:\n${lines.join("\n")}\n` +
+        `Total Bill: Rs. ${bill.total} | Net Profit: Rs. ${bill.profit}`
+      );
+    }
+
+    function viewBill(billNo) {
+      const found = bills.find((b) => b.billNo === billNo);
+      if (found) {
+        document.getElementById("billDetailBox").textContent = formatBillReceipt(found);
+      }
+    }
+
+    function searchCustomer() {
+      const phone = document.getElementById("searchPhone").value.trim();
+      if (!phone) {
+        document.getElementById("customerResult").textContent = "Enter a customer phone number.";
+        return;
+      }
+      const idx = hashPhone(phone);
+      let steps = 1;
+      for (const cust of customerHash[idx]) {
+        steps++;
+        if (cust.phone === phone) {
+          const spent = cust.bills.reduce((acc, b) => acc + b.total, 0);
+          document.getElementById("customerResult").textContent =
+            `Found: ${cust.name} (${cust.phone}) | Hash Bucket [${idx}] | Steps: ${steps} (Avg O(1))\n` +
+            `Total Bills: ${cust.bills.length} | Total Spent: Rs. ${spent}`;
+          return;
+        }
+      }
+      document.getElementById("customerResult").textContent =
+        `No customer record found for ${phone} in Bucket [${idx}] | Steps: ${steps}`;
+    }
+
+    function undoLast() {
+      if (undoStack.length === 0) {
+        alert("Undo stack is empty.");
+        return;
+      }
+      const action = undoStack.pop();
+      alert(`Popped from Stack: ${action}`);
+      renderAll();
+    }
+
+    function renderAll() {
+      const totalSales = bills.reduce((sum, b) => sum + b.total, 0);
+      const totalProfit = bills.reduce((sum, b) => sum + b.profit, 0);
+
+      document.getElementById("statSales").textContent = `Rs. ${totalSales}`;
+      document.getElementById("statProfit").textContent = `Rs. ${totalProfit}`;
+      document.getElementById("statBills").textContent = bills.length;
+      document.getElementById("statProducts").textContent = products.length;
+
+      document.getElementById("productTableBody").innerHTML = products
+        .map(
+          (p) => `
+          <tr>
+            <td>${p.id}</td>
+            <td>${p.name}</td>
+            <td>Rs.${p.price}</td>
+            <td>Rs.${p.price - p.cost}</td>
+            <td>${p.stock}</td>
+            <td><button class="small-btn" onclick="addToCart(${p.id})">+ Add</button></td>
+          </tr>
+        `
+        )
+        .join("");
+
+      let cartTotal = 0;
+      let cartProfit = 0;
+      document.getElementById("cartTableBody").innerHTML = cart.length
+        ? cart
+            .map((item) => {
+              const lineTotal = item.price * item.qty;
+              const lineProfit = (item.price - item.cost) * item.qty;
+              cartTotal += lineTotal;
+              cartProfit += lineProfit;
+              return `
+                <tr>
+                  <td>${item.name}</td>
+                  <td>${item.qty}</td>
+                  <td>Rs.${lineTotal}</td>
+                  <td>Rs.${lineProfit}</td>
+                  <td><button class="small-btn" onclick="removeFromCart(${item.id})">X</button></td>
+                </tr>
+              `;
+            })
+            .join("")
+        : `<tr><td colspan="5">Cart is empty</td></tr>`;
+
+      document.getElementById("billSummary").textContent =
+        `Current Bill Total: Rs. ${cartTotal} | Estimated Profit: Rs. ${cartProfit}`;
+
+      document.getElementById("billsTableBody").innerHTML = bills.length
+        ? bills
+            .map(
+              (b) => `
+              <tr>
+                <td>#${b.billNo}</td>
+                <td>${b.customer}</td>
+                <td>Rs.${b.total}</td>
+                <td>Rs.${b.profit}</td>
+                <td><button class="small-btn" onclick="viewBill(${b.billNo})">View</button></td>
+              </tr>
+            `
+            )
+            .join("")
+        : `<tr><td colspan="5">No bills yet</td></tr>`;
+
+      document.getElementById("stackList").innerHTML = undoStack.length
+        ? [...undoStack]
+            .reverse()
+            .slice(0, 5)
+            .map((act) => `<li>${act}</li>`)
+            .join("")
+        : `<li>No actions</li>`;
+    }
+
+    document.getElementById("productForm").addEventListener("submit", addOrUpdateProduct);
+    document.getElementById("generateBillBtn").addEventListener("click", generateBill);
+    document.getElementById("clearCartBtn").addEventListener("click", clearCart);
+    document.getElementById("searchCustBtn").addEventListener("click", searchCustomer);
+    document.getElementById("undoBtn").addEventListener("click", undoLast);
+    document.getElementById("resetBtn").addEventListener("click", initPOS);
+
+    initPOS();
+  </script>
+</body>
+</html>
